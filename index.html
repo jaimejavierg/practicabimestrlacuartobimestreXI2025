@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrenamiento Intensivo: Física XI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- KaTeX para fórmulas matemáticas -->
+    <link rel="stylesheet" href="https://unpkg.com/katex@0.16.9/dist/katex.min.css">
+    <script src="https://unpkg.com/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://unpkg.com/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Slate-50 */
+            color: #1e293b; /* Slate-800 */
+            background-image: 
+                linear-gradient(135deg, #e0f2fe 25%, transparent 25%), 
+                linear-gradient(225deg, #e0f2fe 25%, transparent 25%), 
+                linear-gradient(45deg, #e0f2fe 25%, transparent 25%), 
+                linear-gradient(315deg, #e0f2fe 25%, transparent 25%);
+            background-position: 10px 0, 10px 0, 0 0, 0 0;
+            background-size: 20px 20px;
+            background-repeat: repeat;
+        }
+        .quiz-panel {
+            background-color: #ffffff;
+            border: 2px solid #0f172a; /* Slate-900 */
+            box-shadow: 8px 8px 0px #0f172a; /* Brutalist shadow */
+        }
+        .option-btn {
+            background-color: #ffffff;
+            border: 2px solid #cbd5e1; /* Slate-300 */
+            color: #334155;
+            transition: all 0.1s ease-in-out;
+        }
+        .option-btn:not(:disabled):hover {
+            border-color: #0f172a;
+            background-color: #f1f5f9;
+            transform: translate(-2px, -2px);
+            box-shadow: 2px 2px 0px #0f172a;
+        }
+        .option-btn:not(:disabled):active {
+            transform: translate(0px, 0px);
+            box-shadow: none;
+        }
+        .option-btn.correct {
+            background-color: #dcfce7; /* Green-100 */
+            color: #14532d;
+            border-color: #15803d;
+            box-shadow: none;
+        }
+        .option-btn.incorrect {
+            background-color: #fee2e2; /* Red-100 */
+            color: #7f1d1d;
+            border-color: #b91c1c;
+            opacity: 0.7;
+        }
+        .primary-btn {
+            background-color: #0f172a; /* Slate-900 */
+            color: white;
+            border: 2px solid #0f172a;
+            transition: all 0.2s;
+        }
+        .primary-btn:hover { 
+            background-color: #334155; 
+            transform: translateY(-2px);
+            box-shadow: 0 4px 0 #94a3b8;
+        }
+        .primary-btn:active { 
+            transform: translateY(0);
+            box-shadow: none;
+        }
+
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .math-display { overflow-x: auto; padding: 0.5rem 0; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div id="quiz-container" class="w-full max-w-4xl quiz-panel p-6 sm:p-10 rounded-none my-8 relative overflow-hidden">
+        
+        <!-- Header -->
+        <div class="border-b-4 border-slate-900 pb-6 mb-8 text-center">
+            <h1 class="text-3xl sm:text-5xl font-black text-slate-900 tracking-tighter uppercase">Práctica Bimestral</h1>
+            <p class="text-lg text-slate-600 font-medium mt-2">Física XI</p>
+        </div>
+
+        <!-- PANTALLA DE INICIO -->
+        <div id="start-screen" class="text-center py-8">
+            <p class="text-slate-700 mb-8 max-w-xl mx-auto text-lg leading-relaxed">
+                Seleccione el modo de práctica para comenzar.
+            </p>
+            
+            <div class="flex flex-col sm:flex-row gap-6 justify-center max-w-xl mx-auto">
+                <button id="linear-mode-btn" class="primary-btn font-bold py-4 px-8 text-xl flex-1 shadow-lg">
+                    Iniciar Práctica
+                </button>
+                <button id="select-mode-btn" class="bg-white border-2 border-slate-900 text-slate-900 hover:bg-slate-100 font-bold py-4 px-8 text-xl flex-1 transition-colors shadow-[4px_4px_0px_#0f172a]">
+                    Elegir Problema
+                </button>
+            </div>
+            <div id="problem-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-10 hidden text-left"></div>
+        </div>
+
+        <!-- PANTALLA DE PREGUNTA -->
+        <div id="question-screen" class="hidden">
+            <!-- Barra de progreso -->
+            <div class="flex justify-between text-xs font-bold text-slate-500 mb-2 font-mono" id="progress-header">
+                <span>PROGRESO</span>
+                <span id="progress-text">0%</span>
+            </div>
+            <div class="w-full bg-slate-200 h-4 border border-slate-900 mb-8" id="progress-bar-container">
+                <div id="progress-bar" class="bg-slate-800 h-full" style="width: 0%; transition: width 0.3s ease-in-out;"></div>
+            </div>
+
+            <div id="question-content" class="transition-opacity duration-300">
+                <div class="flex justify-between items-start mb-4">
+                    <span class="text-xs font-bold text-white px-3 py-1 bg-slate-900 uppercase tracking-widest" id="topic-tag">TEMA</span>
+                    <button id="tip-btn" class="text-sm font-bold text-blue-600 hover:text-blue-800 underline decoration-2 underline-offset-4">¿Necesitas ayuda?</button>
+                </div>
+                
+                <h2 class="text-xl sm:text-2xl text-slate-900 font-bold leading-snug mb-6" id="question-text"></h2>
+                
+                <!-- Imagen Dinámica -->
+                <div id="image-container" class="my-6 text-center hidden">
+                    <img id="q-image" class="inline-block border-2 border-slate-900 shadow-md max-h-64 max-w-full bg-white p-2" src="" alt="Diagrama">
+                </div>
+
+                <!-- Contenedor de Pistas -->
+                <div id="tip-container" class="hidden p-4 mt-6 bg-yellow-50 border-2 border-yellow-400 text-yellow-900 relative">
+                    <div class="absolute -top-3 left-4 bg-yellow-400 text-yellow-900 text-xs font-bold px-2 py-0.5 border border-yellow-600">PISTA</div>
+                    <div id="tip-text" class="text-sm md:text-base leading-relaxed mt-2"></div>
+                </div>
+
+                <!-- Opciones -->
+                <div id="options-container" class="grid grid-cols-1 gap-3 my-8"></div>
+
+                <!-- Feedback / Explicación -->
+                <div id="feedback-container" class="hidden p-6 mt-6 border-2 bg-slate-50 border-slate-300">
+                    <div class="font-black text-xl mb-4 flex items-center uppercase" id="feedback-title"></div>
+                    <div class="text-slate-700 space-y-3 leading-relaxed border-t border-slate-200 pt-4" id="feedback-explanation"></div>
+                </div>
+            </div>
+
+            <!-- Navegación -->
+            <div class="flex flex-col sm:flex-row gap-4 mt-10 pt-6 border-t-2 border-slate-100">
+                <button id="back-btn" class="bg-white border-2 border-slate-300 text-slate-600 hover:border-slate-800 hover:text-slate-900 font-bold py-3 px-6 text-lg hidden sm:w-1/3">Anterior</button>
+                <button id="next-btn" class="bg-slate-900 text-white font-bold py-3 px-6 text-lg w-full hover:bg-slate-800 shadow-lg hidden">Siguiente Problema ➡</button>
+            </div>
+            <button id="main-menu-btn" class="text-slate-400 hover:text-slate-600 font-bold text-xs mt-8 w-full text-center uppercase tracking-widest">Abandonar Práctica</button>
+        </div>
+
+        <!-- PANTALLA DE RESULTADOS -->
+        <div id="results-screen" class="hidden text-center py-10">
+            <h2 class="text-4xl font-black text-slate-900 mb-2 uppercase">Resultados Finales</h2>
+            <div class="w-24 h-1 bg-slate-900 mx-auto mb-10"></div>
+            
+            <div class="flex flex-col items-center justify-center mb-10">
+                <div class="text-6xl font-black text-slate-900" id="score-display">0/0</div>
+                <div class="text-sm font-mono text-slate-500 mt-2 uppercase">Respuestas Correctas</div>
+            </div>
+
+            <p id="rank-text" class="text-2xl text-blue-700 font-bold mb-12"></p>
+            <button id="restart-btn" class="primary-btn w-full max-w-md mx-auto font-bold py-4 px-8 text-xl shadow-lg">Reiniciar Entrenamiento 🔄</button>
+        </div>
+    </div>
+
+    <script>
+        // --- BASE DE DATOS DE PREGUNTAS (NIVEL AVANZADO / MULTIPASO) ---
+        const quizData = [
+            // --- PROBLEMA 1 (Bernoulli - Tubería) ---
+            {
+                name: "Estrechamiento en Oleoducto",
+                topic: "Bernoulli Horizontal",
+                question: "<strong>1.</strong> Un oleoducto horizontal transporta petróleo crudo ($\\rho = 850 \\, kg/m^3$). En una sección de $10.0 \\, cm$ de diámetro, el flujo tiene una velocidad de $4.0 \\, m/s$. Más adelante, una válvula defectuosa reduce el paso a un diámetro efectivo de $5.0 \\, cm$. Calcule la magnitud de la <strong>caída de presión</strong> ($\\Delta P$) generada por esta obstrucción.",
+                options: [
+                    { text: "$102.0 \\, kPa$", correct: true },
+                    { text: "$12.0 \\, kPa$", correct: false },
+                    { text: "$204.0 \\, kPa$", correct: false },
+                    { text: "$51.0 \\, kPa$", correct: false }
+                ],
+                solution: {
+                    text: `<strong>Paso 1: Ecuación de Continuidad</strong><br>
+                           $A_1 v_1 = A_2 v_2$<br>
+                           La relación de áreas es proporcional al cuadrado de los diámetros: $\\frac{A_1}{A_2} = (\\frac{D_1}{D_2})^2 = (\\frac{10}{5})^2 = 4$.<br>
+                           Por lo tanto, la velocidad se cuadruplica: $v_2 = 4 v_1 = 4(4.0) = 16.0 \\, m/s$.<br><br>
+                           <strong>Paso 2: Bernoulli Horizontal</strong><br>
+                           $P_1 + \\frac{1}{2}\\rho v_1^2 = P_2 + \\frac{1}{2}\\rho v_2^2$<br>
+                           $\\Delta P = P_1 - P_2 = \\frac{1}{2}\\rho (v_2^2 - v_1^2)$<br>
+                           $\\Delta P = 0.5(850)(16^2 - 4^2)$<br>
+                           $\\Delta P = 425(256 - 16) = 425(240)$<br>
+                           $\\Delta P = 102,000 \\, Pa = 102.0 \\, kPa$`
+                },
+                tip: "Primero halla $v_2$ usando la relación de los diámetros al cuadrado ($D^2$). Luego, la caída de presión es el cambio en la energía cinética por unidad de volumen: $0.5\\rho(v_2^2 - v_1^2)$."
+            },
+            // --- PROBLEMA 2 (Dilatación - Anillo) ---
+            {
+                name: "Ajuste de Rodamiento (Dilatación)",
+                topic: "Expansión Térmica",
+                question: "<strong>2.</strong> Un ingeniero necesita insertar un buje de latón ($\\alpha = 19 \\times 10^{-6} \\, {}^{\\circ}C^{-1}$) en un eje de acero. A $20.0^{\\circ}C$, el diámetro interior del buje es $5.000 \\, cm$ y el diámetro del eje es $5.012 \\, cm$. ¿Hasta qué temperatura final ($T_f$) se debe calentar el buje para que encaje exactamente?",
+                options: [
+                    { text: "$146.3^{\\circ}C$", correct: true },
+                    { text: "$126.3^{\\circ}C$", correct: false },
+                    { text: "$250.5^{\\circ}C$", correct: false },
+                    { text: "$85.2^{\\circ}C$", correct: false }
+                ],
+                solution: {
+                    text: `<strong>Paso 1: Calcular la expansión requerida ($\\Delta L$)</strong><br>
+                           El agujero debe crecer la diferencia de diámetros:<br>
+                           $\\Delta L = 5.012 - 5.000 = 0.012 \\, cm$.<br><br>
+                           <strong>Paso 2: Calcular cambio de temperatura ($\\Delta T$)</strong><br>
+                           Usamos la fórmula lineal: $\\Delta L = L_0 \\alpha \\Delta T$.<br>
+                           $0.012 = (5.000)(19 \\times 10^{-6}) \\Delta T$.<br>
+                           $0.012 = (0.000095) \\Delta T$.<br>
+                           $\\Delta T = \\frac{0.012}{0.000095} \\approx 126.3^{\\circ}C$.<br><br>
+                           <strong>Paso 3: Temperatura Final</strong><br>
+                           El problema pide $T_f$, no solo el aumento.<br>
+                           $T_f = T_i + \\Delta T = 20.0 + 126.3 = 146.3^{\\circ}C$.`
+                },
+                tip: "Recuerda que un agujero se expande igual que el material sólido. Usa $\\Delta L = L_0 \\alpha \\Delta T$. ¡Cuidado! La respuesta correcta es la temperatura FINAL ($T_i + \\Delta T$), no solo el cambio."
+            },
+            // --- PROBLEMA 3 (Calorimetría - Caso Límite) ---
+            {
+                name: "Enfriamiento de Caldo (Caso Límite)",
+                topic: "Calorimetría y Fases",
+                question: "<strong>3.</strong> En una cocina industrial se mezclan $0.50 \\, kg$ de hielo a $0^{\\circ}C$ con $0.50 \\, kg$ de caldo hirviendo (considere propiedades del agua) a $80^{\\circ}C$ en un recipiente aislado. <br><em>Datos: $L_f = 334,000 \\, J/kg$, $c = 4186 \\, J/kg^{\\circ}C$.</em><br>Determine la temperatura final de equilibrio ($T_f$).",
+                options: [
+                    { text: "$0^{\\circ}C$", correct: true },
+                    { text: "$40^{\\circ}C$", correct: false },
+                    { text: "$20^{\\circ}C$", correct: false },
+                    { text: "$10^{\\circ}C$", correct: false }
+                ],
+                solution: {
+                    text: `<strong>Análisis de Energías:</strong><br>
+                           1. <strong>Costo para fundir el hielo ($Q_{fus}$):</strong><br>
+                           $Q_{fus} = m_{hielo} L_f = 0.50 \\times 334,000 = 167,000 \\, J$.<br><br>
+                           2. <strong>Energía disponible en el caldo ($Q_{caldo}$):</strong><br>
+                           (Si se enfriara hasta $0^{\\circ}C$)<br>
+                           $Q_{caldo} = m_{caldo} c \\Delta T = 0.50 \\times 4186 \\times (80 - 0)$<br>
+                           $Q_{caldo} = 0.50 \\times 334,880 = 167,440 \\, J$.<br><br>
+                           <strong>Conclusión:</strong><br>
+                           La energía que libera el caldo al enfriarse a cero ($167,440 \\, J$) es casi idéntica a la necesaria para derretir el hielo ($167,000 \\, J$).<br>
+                           El caldo logra derretir el hielo, pero se queda sin energía "extra" para calentar el agua resultante. La mezcla termina en equilibrio líquido a $0^{\\circ}C$.`
+                },
+                tip: "Calcula cuánta energía 'cuesta' derretir todo el hielo ($m L_f$) y compárala con cuánta energía puede 'dar' el agua caliente si bajara hasta 0°C ($m c \\Delta T$). Si son iguales, la respuesta es 0."
+            },
+            // --- PROBLEMA 4 (Continuidad - Simbólico/Numérico) ---
+            {
+                name: "Riego de Cultivos (Continuidad)",
+                topic: "Caudal y Tiempo",
+                question: "<strong>4.</strong> Un sistema de riego usa una tubería de radio $r$ y velocidad de salida $v$ para llenar un depósito en un tiempo $t$. Se cambia la tubería por una más ancha con el <strong>triple de radio ($3r$)</strong>, pero se ajusta la bomba para que la velocidad sea solo <strong>un tercio ($v/3$)</strong> de la original. ¿Cuánto tiempo tomará llenar el mismo depósito ahora?",
+                options: [
+                    { text: "$t/3$", correct: true },
+                    { text: "$3t$", correct: false },
+                    { text: "$t$ (el mismo tiempo)", correct: false },
+                    { text: "$t/9$", correct: false }
+                ],
+                solution: {
+                    text: `<strong>Análisis de Caudal ($Q$):</strong><br>
+                           El tiempo de llenado depende inversamente del caudal: $t = Vol / Q$.<br>
+                           $Q_1 = A_1 v_1 = (\\pi r^2) v$.<br><br>
+                           <strong>Para la segunda tubería:</strong><br>
+                           Radio $r_2 = 3r \\Rightarrow A_2 = \\pi (3r)^2 = 9 \\pi r^2 = 9 A_1$.<br>
+                           Velocidad $v_2 = v/3$.<br><br>
+                           <strong>Nuevo Caudal $Q_2$:</strong><br>
+                           $Q_2 = A_2 v_2 = (9 A_1) (v/3) = 3 (A_1 v_1) = 3 Q_1$.<br>
+                           El caudal se triplica.<br><br>
+                           <strong>Nuevo Tiempo:</strong><br>
+                           Al tener el triple de flujo, el tanque se llena tres veces más rápido.<br>
+                           $t_2 = Vol / Q_2 = Vol / (3 Q_1) = \\frac{1}{3} (Vol/Q_1) = t/3$.`
+                },
+                tip: "Recuerda que el Área depende del cuadrado del radio ($A \\propto r^2$). Si triplicas el radio, el área se multiplica por 9. Luego multiplica eso por la nueva velocidad para hallar el nuevo caudal."
+            },
+            // --- PROBLEMA 5 (Equilibrio Térmico - Herrería) ---
+            {
+                name: "Templado de Pieza (Herrería)",
+                topic: "Equilibrio Térmico",
+                question: "<strong>5.</strong> Un herrero sumerge una pieza de hierro de $0.80 \\, kg$ a $250^{\\circ}C$ dentro de un balde que contiene $2.0 \\, kg$ de agua a $15^{\\circ}C$ para enfriarla. Asumiendo que no se pierde calor al entorno ni se evapora agua, determine la temperatura final de equilibrio ($T_f$).<br><em>Datos: $c_{Fe} = 448 \\, J/kg^{\\circ}C$, $c_{agua} = 4186 \\, J/kg^{\\circ}C$.</em>",
+                options: [
+                    { text: "$24.6^{\\circ}C$", correct: true },
+                    { text: "$35.2^{\\circ}C$", correct: false },
+                    { text: "$18.5^{\\circ}C$", correct: false },
+                    { text: "$132.5^{\\circ}C$", correct: false }
+                ],
+                solution: {
+                    text: `<strong>Balance de Energía (Calor ganado = Calor perdido):</strong><br>
+                           $Q_{ganado (agua)} = -Q_{perdido (hierro)}$<br>
+                           $m_w c_w (T_f - T_{wi}) = m_{Fe} c_{Fe} (T_{Fei} - T_f)$<br><br>
+                           <strong>Sustitución:</strong><br>
+                           $(2.0)(4186)(T_f - 15) = (0.80)(448)(250 - T_f)$<br>
+                           $8372 (T_f - 15) = 358.4 (250 - T_f)$<br>
+                           $8372 T_f - 125,580 = 89,600 - 358.4 T_f$<br><br>
+                           <strong>Despeje:</strong><br>
+                           $(8372 + 358.4) T_f = 89,600 + 125,580$<br>
+                           $8730.4 T_f = 215,180$<br>
+                           $T_f = \\frac{215,180}{8730.4} \\approx 24.64^{\\circ}C$`
+                },
+                tip: "Plantea la ecuación de conservación: El calor que gana el agua es igual al calor que pierde el hierro. $m_1 c_1 \\Delta T_1 + m_2 c_2 \\Delta T_2 = 0$. Ten cuidado con los signos."
+            },
+            // --- PROBLEMA 6 (Calorimetría Multisustancia) ---
+            {
+                name: "Mezcla Compleja de Laboratorio",
+                topic: "Calorimetría Múltiple",
+                question: "<strong>6.</strong> En un calorímetro de <strong>Aluminio</strong> de $100 \\, g$ que contiene $250 \\, g$ de <strong>agua</strong> a $15^{\\circ}C$, se introducen simultáneamente dos bloques calientes: uno de <strong>Cobre</strong> de $150 \\, g$ a $200^{\\circ}C$ y uno de <strong>Plomo</strong> de $200 \\, g$ a $100^{\\circ}C$. Calcule la temperatura final ($T_f$).<br><em>Datos: $c_{Al}=900$, $c_{agua}=4186$, $c_{Cu}=387$, $c_{Pb}=128$.</em>",
+                options: [
+                    { text: "$25.6^{\\circ}C$", correct: true },
+                    { text: "$32.4^{\\circ}C$", correct: false },
+                    { text: "$18.2^{\\circ}C$", correct: false },
+                    { text: "$45.0^{\\circ}C$", correct: false }
+                ],
+                solution: {
+                    text: `<strong>Principio de Superposición (Ganados = Perdidos):</strong><br>
+                           Ganan calor (suben T): Agua y Calorímetro (Al).<br>
+                           Pierden calor (bajan T): Cobre y Plomo.<br><br>
+                           <strong>1. Capacidad Calorífica del sistema frío ($C_A$):</strong><br>
+                           $C_A = (m_{ag} c_{ag}) + (m_{Al} c_{Al})$<br>
+                           $C_A = (0.25 \\times 4186) + (0.10 \\times 900) = 1046.5 + 90 = 1136.5 \\, J/^{\\circ}C$.<br><br>
+                           <strong>2. Ecuación de Equilibrio:</strong><br>
+                           $Q_{ganado} = Q_{perdido}$<br>
+                           $C_A (T_f - 15) = m_{Cu}c_{Cu}(200 - T_f) + m_{Pb}c_{Pb}(100 - T_f)$<br>
+                           $1136.5(T_f - 15) = 0.15(387)(200 - T_f) + 0.20(128)(100 - T_f)$<br>
+                           $1136.5 T_f - 17047.5 = 58.05(200 - T_f) + 25.6(100 - T_f)$<br>
+                           $1136.5 T_f - 17047.5 = 11610 - 58.05 T_f + 2560 - 25.6 T_f$<br><br>
+                           <strong>3. Agrupar términos:</strong><br>
+                           $(1136.5 + 58.05 + 25.6) T_f = 11610 + 2560 + 17047.5$<br>
+                           $1220.15 T_f = 31217.5$<br>
+                           $T_f \\approx 25.58^{\\circ}C$`
+                },
+                tip: "Agrupa los que ganan calor por un lado y los que pierden por el otro. Recuerda que el calorímetro también participa (se calienta junto con el agua). Suma todas las capacidades caloríficas."
+            },
+            // --- PROBLEMA 7 (Simbólico - Fluidos) ---
+            {
+                name: "Control de Caudal en Represa (Simbólico)",
+                topic: "Torricelli y Proporciones",
+                question: "<strong>7.</strong> Una represa descarga agua por una compuerta en el fondo. Cuando el nivel del agua es $H$, el caudal de salida es $Q$. Si un ingeniero desea <strong>triplicar</strong> el caudal de salida ($3Q$) manteniendo el mismo orificio, ¿a qué nuevo nivel $H'$ debe subir el agua?",
+                options: [
+                    { text: "$9H$", correct: true },
+                    { text: "$3H$", correct: false },
+                    { text: "$\\sqrt{3}H$", correct: false },
+                    { text: "$6H$", correct: false }
+                ],
+                solution: {
+                    text: `<strong>Análisis de Relaciones:</strong><br>
+                           1. El Caudal es $Q = Area \\times velocidad$.<br>
+                           2. Según Torricelli, la velocidad depende de la raíz de la altura: $v = \\sqrt{2gH}$.<br>
+                           3. Por lo tanto, $Q \\propto \\sqrt{H}$.<br><br>
+                           <strong>Planteamiento:</strong><br>
+                           Queremos un nuevo caudal $Q' = 3Q$.<br>
+                           $\\sqrt{2gH'} = 3 \\sqrt{2gH}$<br>
+                           Elevamos ambos lados al cuadrado para despejar $H'$:<br>
+                           $2gH' = (3)^2 (2gH)$<br>
+                           $2gH' = 9 (2gH)$<br>
+                           Cancelando $2g$:<br>
+                           $H' = 9H$.`
+                },
+                tip: "Recuerda que la velocidad crece con la raíz cuadrada de la altura ($v \\propto \\sqrt{H}$). Para triplicar $v$ (y por tanto $Q$), debes aumentar $H$ por un factor de $3^2$."
+            },
+            // --- PROBLEMA 8 (Calorimetría - Masa de Hielo) ---
+            {
+                name: "Diseño de Bebida (Masa de Hielo)",
+                topic: "Calorimetría con Fusión",
+                question: "<strong>8.</strong> Usted prepara $0.40 \\, kg$ de té caliente a $90^{\\circ}C$. Desea enfriarlo rápidamente hasta una temperatura bebible de $10^{\\circ}C$ agregando hielo a $0^{\\circ}C$. Despreciando el intercambio con el vaso, ¿cuántos gramos de hielo ($m_h$) debe agregar para lograrlo exactamente?<br><em>Datos: $L_f = 334,000 \\, J/kg$, $c_{agua} = 4186 \\, J/kg^{\\circ}C$.</em>",
+                options: [
+                    { text: "$356 \\, g$", correct: true },
+                    { text: "$401 \\, g$", correct: false },
+                    { text: "$120 \\, g$", correct: false },
+                    { text: "$285 \\, g$", correct: false }
+                ],
+                solution: {
+                    text: `<strong>Balance de Energía:</strong><br>
+                           El calor perdido por el té caliente debe ser igual al calor ganado por el hielo (para fundirse Y para calentarse como agua hasta $10^{\\circ}C$).<br><br>
+                           <strong>1. Calor perdido por el té:</strong><br>
+                           $Q_{té} = m_{té} c (90 - 10) = 0.40(4186)(80) = 133,952 \\, J$.<br><br>
+                           <strong>2. Calor ganado por el hielo (2 etapas):</strong><br>
+                           $Q_{hielo} = (m_h L_f) + (m_h c \\Delta T_{subida})$<br>
+                           $Q_{hielo} = m_h(334,000) + m_h(4186)(10 - 0)$<br>
+                           $Q_{hielo} = m_h(334,000 + 41,860) = m_h(375,860)$<br><br>
+                           <strong>3. Igualar y Despejar $m_h$:</strong><br>
+                           $133,952 = m_h(375,860)$<br>
+                           $m_h = \\frac{133,952}{375,860} \\approx 0.3564 \\, kg$<br>
+                           $m_h \\approx 356 \\, g$.`
+                },
+                tip: "¡Cuidado! El hielo hace dos cosas: 1) Se derrite (usa $L_f$). 2) El agua derretida se calienta de 0 a 10°C (usa $c \\Delta T$). Suma ambos calores factorizando la masa $m_h$."
+            },
+            // --- PROBLEMA 9 (Fluidos Complejo - Bernoulli con Altura) ---
+            {
+                name: "Tubería Ascendente (Reto Final)",
+                topic: "Bernoulli Completo",
+                question: "<strong>9.</strong> Agua a una presión de $200 \\, kPa$ fluye a $2.0 \\, m/s$ por un tubo horizontal de $10 \\, cm$ de diámetro en la planta baja. La tubería sube verticalmente $10.0 \\, m$ hacia el segundo piso y se estrecha a $5.0 \\, cm$ de diámetro. Calcule la presión final del agua ($P_2$) en el segundo piso.",
+                options: [
+                    { text: "$72.0 \\, kPa$", correct: true },
+                    { text: "$170.0 \\, kPa$", correct: false },
+                    { text: "$298.0 \\, kPa$", correct: false },
+                    { text: "$102.0 \\, kPa$", correct: false }
+                ],
+                solution: {
+                    text: `<strong>Análisis: La presión caerá por subir altura Y por aumentar velocidad.</strong><br><br>
+                           <strong>Paso 1: Continuidad (Velocidad 2)</strong><br>
+                           $D_1 = 2 D_2 \\Rightarrow A_1 = 4 A_2$.<br>
+                           $v_2 = 4 v_1 = 4(2.0) = 8.0 \\, m/s$.<br><br>
+                           <strong>Paso 2: Bernoulli</strong><br>
+                           $P_1 + \\frac{1}{2}\\rho v_1^2 + \\rho g h_1 = P_2 + \\frac{1}{2}\\rho v_2^2 + \\rho g h_2$<br>
+                           $P_1 - P_2 = \\frac{1}{2}\\rho (v_2^2 - v_1^2) + \\rho g (h_2 - h_1)$<br><br>
+                           <strong>Paso 3: Calcular pérdidas</strong><br>
+                           $\\Delta P_{cinética} = 0.5(1000)(8^2 - 2^2) = 500(60) = 30,000 \\, Pa = 30 \\, kPa$.<br>
+                           $\\Delta P_{altura} = 1000(9.8)(10) = 98,000 \\, Pa = 98 \\, kPa$.<br><br>
+                           <strong>Paso 4: Resultado Final</strong><br>
+                           $P_2 = P_1 - 30 \\, kPa - 98 \\, kPa$<br>
+                           $P_2 = 200 - 128 = 72.0 \\, kPa$.`
+                },
+                tip: "Usa Bernoulli completo. Ten en cuenta que la presión disminuye por dos motivos: 1) Ganar altura ($-\\rho gh$). 2) Ganar velocidad ($-1/2 \\rho v^2$). Resta ambas pérdidas a la presión inicial."
+            },
+            // --- PROBLEMA 10 (Fases: Vapor vs Hielo) ---
+            {
+                name: "Desafío Térmico (Vapor vs Hielo)",
+                topic: "Cambio de Fase Complejo",
+                question: "<strong>10.</strong> Un tanque de hierro de $0.80 \\, kg$ contiene $0.50 \\, kg$ de hielo a $-10^{\\circ}C$. Se inyectan $0.10 \\, kg$ de vapor de agua a $100^{\\circ}C$. Asumiendo que no hay pérdidas al exterior, calcule la temperatura final de equilibrio ($T_f$).<br><em>Datos: $c_{Fe}=448$, $c_{hielo}=2090$, $c_{agua}=4186$, $L_f=3.34\\times10^5$, $L_v=2.26\\times10^6$.</em>",
+                options: [
+                    { text: "$30.3^{\\circ}C$", correct: true },
+                    { text: "$0^{\\circ}C$ (con hielo)", correct: false },
+                    { text: "$15.5^{\\circ}C$", correct: false },
+                    { text: "$52.1^{\\circ}C$", correct: false }
+                ],
+                solution: {
+                    text: `<strong>Paso 1: Calor Requerido para tener agua a 0°C ($Q_{req}$)</strong><br>
+                           Calentar Hierro+Hielo a 0°C:<br>
+                           $Q_1 = (0.8)(448)(10) + (0.5)(2090)(10) = 3584 + 10450 = 14,034 \\, J$.<br>
+                           Fundir el Hielo:<br>
+                           $Q_2 = (0.5)(3.34\\times10^5) = 167,000 \\, J$.<br>
+                           <strong>$Q_{req} = 14,034 + 167,000 = 181,034 \\, J$.</strong><br><br>
+                           <strong>Paso 2: Calor Disponible del Vapor ($Q_{disp}$)</strong><br>
+                           Condensar Vapor:<br>
+                           $Q_3 = (0.1)(2.26\\times10^6) = 226,000 \\, J$.<br>
+                           Enfriar agua caliente (100° a 0°):<br>
+                           $Q_4 = (0.1)(4186)(100) = 41,860 \\, J$.<br>
+                           <strong>$Q_{disp} = 226,000 + 41,860 = 267,860 \\, J$.</strong><br><br>
+                           <strong>Paso 3: Balance Final</strong><br>
+                           Como $Q_{disp} > Q_{req}$, sobra energía ($86,826 \\, J$). La mezcla se calienta.<br>
+                           Masa final agua = $0.5 + 0.1 = 0.6 \\, kg$. Masa hierro = $0.8 \\, kg$.<br>
+                           $Q_{sobra} = (m_{agua} c_{agua} + m_{Fe} c_{Fe}) T_f$<br>
+                           $86,826 = [(0.6)(4186) + (0.8)(448)] T_f$<br>
+                           $86,826 = (2511.6 + 358.4) T_f = 2870 T_f$<br>
+                           $T_f = 86,826 / 2870 \\approx 30.25^{\\circ}C$.`
+                },
+                tip: "1) Calcula cuánto cuesta llevar todo el sistema frío a agua a 0°C. 2) Calcula cuánto calor libera el vapor si se volviera agua a 0°C. 3) La diferencia (sobrante) se usa para calentar la mezcla total (agua + hierro) a $T_f$."
+            },
+            // --- PROBLEMA 11 (Mercurio y Hielo - Equilibrio a 0) ---
+            {
+                name: "Derrame de Mercurio (Fusión Parcial)",
+                topic: "Calorimetría con Metal Líquido",
+                question: "<strong>11.</strong> Se vierten accidentalmente $0.50 \\, kg$ de <strong>mercurio</strong> (metal líquido) a $150^{\\circ}C$ sobre un bloque grande de hielo de $1.0 \\, kg$ a $0^{\\circ}C$. Determine la temperatura final de equilibrio ($T_f$) y la masa de hielo fundido ($m_{liq}$).<br><em>Datos: $c_{Hg}=140 \\, J/kg^{\\circ}C$, $L_f=334,000 \\, J/kg$.</em>",
+                options: [
+                    { text: "$T_f=0^{\\circ}C$, se funden $31.4 \\, g$", correct: true },
+                    { text: "$T_f=5.2^{\\circ}C$, se funde todo", correct: false },
+                    { text: "$T_f=0^{\\circ}C$, se funden $500 \\, g$", correct: false },
+                    { text: "$T_f=2.5^{\\circ}C$, se funden $100 \\, g$", correct: false }
+                ],
+                solution: {
+                    text: `<strong>Análisis de Energía:</strong><br>
+                           El mercurio se enfría cediendo calor. El hielo absorbe ese calor para fundirse.<br><br>
+                           <strong>1. Calor máximo disponible del Mercurio ($Q_{Hg}$):</strong><br>
+                           Si el mercurio bajara hasta $0^{\\circ}C$:<br>
+                           $Q_{Hg} = m c \\Delta T = 0.50(140)(150 - 0) = 10,500 \\, J$.<br><br>
+                           <strong>2. ¿Cuánto hielo puede fundir esa energía?</strong><br>
+                           $Q = m_{fundido} L_f$<br>
+                           $10,500 = m_{fundido} (334,000)$<br>
+                           $m_{fundido} = 10,500 / 334,000 \\approx 0.0314 \\, kg = 31.4 \\, g$.<br><br>
+                           <strong>3. Conclusión:</strong><br>
+                           Como solo se funden $31.4 \\, g$ (y había $1000 \\, g$), <strong>sobra mucho hielo</strong>. Por lo tanto, la mezcla de agua, hielo y mercurio se queda estancada en la temperatura de fusión: <strong>$0^{\\circ}C$</strong>.`
+                },
+                tip: "Calcula cuánta energía libera el mercurio al enfriarse totalmente a 0°C. Luego divide esa energía entre el calor latente ($L_f$) para ver cuántos gramos de hielo logra derretir."
+            }
+        ];
+
+        // --- LÓGICA DEL SISTEMA ---
+        let currentQuestionIndex = 0;
+        let isLinearMode = false;
+        let score = 0;
+        const totalQuestions = quizData.length;
+
+        // Elementos DOM
+        let startScreen, questionScreen, resultsScreen, linearModeBtn, selectModeBtn, problemList;
+        let topicTag, questionText, optionsContainer, feedbackContainer;
+        let feedbackTitle, feedbackExplanation, nextBtn, backBtn, progressBar, progressText;
+        let progressBarContainer, imageContainer, qImage, tipBtn, tipContainer, tipText;
+        let mainMenuBtn, restartBtn;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Asignaciones
+            startScreen = document.getElementById('start-screen');
+            questionScreen = document.getElementById('question-screen');
+            resultsScreen = document.getElementById('results-screen');
+            linearModeBtn = document.getElementById('linear-mode-btn');
+            selectModeBtn = document.getElementById('select-mode-btn');
+            problemList = document.getElementById('problem-list');
+            
+            topicTag = document.getElementById('topic-tag');
+            questionText = document.getElementById('question-text');
+            optionsContainer = document.getElementById('options-container');
+            feedbackContainer = document.getElementById('feedback-container');
+            feedbackTitle = document.getElementById('feedback-title');
+            feedbackExplanation = document.getElementById('feedback-explanation');
+            nextBtn = document.getElementById('next-btn');
+            backBtn = document.getElementById('back-btn');
+            progressBar = document.getElementById('progress-bar');
+            progressText = document.getElementById('progress-text');
+            progressBarContainer = document.getElementById('progress-bar-container');
+            imageContainer = document.getElementById('image-container');
+            qImage = document.getElementById('q-image');
+
+            tipBtn = document.getElementById('tip-btn');
+            tipContainer = document.getElementById('tip-container');
+            tipText = document.getElementById('tip-text');
+            mainMenuBtn = document.getElementById('main-menu-btn');
+            restartBtn = document.getElementById('restart-btn');
+
+            // Event Listeners
+            linearModeBtn.addEventListener('click', () => {
+                isLinearMode = true;
+                resetState();
+                startScreen.classList.add('hidden');
+                questionScreen.classList.remove('hidden');
+                loadQuestion(0);
+            });
+
+            selectModeBtn.addEventListener('click', () => {
+                isLinearMode = false;
+                problemList.innerHTML = '';
+                problemList.classList.remove('hidden');
+                
+                quizData.forEach((q, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'w-full text-left p-4 border-2 border-slate-200 hover:border-slate-800 bg-white hover:bg-slate-50 transition-all font-bold text-slate-800 shadow-sm';
+                    btn.innerHTML = `<span class="text-slate-400 mr-2 text-sm font-mono">#${idx+1}</span> ${q.name}`;
+                    btn.onclick = () => {
+                        resetState();
+                        currentQuestionIndex = idx;
+                        startScreen.classList.add('hidden');
+                        questionScreen.classList.remove('hidden');
+                        loadQuestion(idx);
+                    };
+                    problemList.appendChild(btn);
+                });
+            });
+
+            nextBtn.addEventListener('click', () => {
+                if (currentQuestionIndex < totalQuestions - 1) {
+                    loadQuestion(currentQuestionIndex + 1);
+                } else {
+                    finishQuiz();
+                }
+            });
+
+            backBtn.addEventListener('click', () => {
+                if (currentQuestionIndex > 0) {
+                    loadQuestion(currentQuestionIndex - 1);
+                }
+            });
+
+            mainMenuBtn.addEventListener('click', () => {
+                questionScreen.classList.add('hidden');
+                resultsScreen.classList.add('hidden');
+                startScreen.classList.remove('hidden');
+            });
+
+            restartBtn.addEventListener('click', () => {
+                resetState();
+                resultsScreen.classList.add('hidden');
+                startScreen.classList.remove('hidden');
+            });
+
+            // Toggle Tip
+            tipBtn.addEventListener('click', () => {
+                tipContainer.classList.remove('hidden');
+                tipBtn.classList.add('hidden');
+                renderMath();
+            });
+
+            renderMath();
+        });
+
+        function renderMath() {
+            if (window.renderMathInElement) {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        {left: "$$", right: "$$", display: true},
+                        {left: "$", right: "$", display: false}
+                    ]
+                });
+            }
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function loadQuestion(index) {
+            const data = quizData[index];
+            currentQuestionIndex = index;
+
+            topicTag.textContent = data.topic || "FÍSICA";
+            questionText.innerHTML = data.question;
+            feedbackContainer.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            
+            // Reset Tip
+            tipContainer.classList.add('hidden');
+            tipBtn.classList.remove('hidden');
+            tipText.innerHTML = data.tip || "Lee el problema detenidamente e identifica las variables.";
+
+            // UI Mode adjustments
+            if (isLinearMode) {
+                backBtn.classList.toggle('hidden', index === 0);
+                document.getElementById('progress-header').classList.remove('hidden');
+                progressBarContainer.classList.remove('hidden');
+            } else {
+                backBtn.classList.add('hidden');
+                document.getElementById('progress-header').classList.add('hidden');
+                progressBarContainer.classList.add('hidden');
+            }
+
+            if (data.image) {
+                qImage.src = data.image;
+                imageContainer.classList.remove('hidden');
+            } else {
+                imageContainer.classList.add('hidden');
+            }
+
+            // Options
+            optionsContainer.innerHTML = '';
+            let opts = [...data.options];
+            if (!data.answered) shuffleArray(opts);
+
+            opts.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full p-5 text-left font-bold text-lg rounded-lg shadow-sm';
+                btn.innerHTML = opt.text;
+                // Guardamos internamente si es la correcta para encontrarla fácil después
+                btn.dataset.isCorrect = opt.correct;
+                
+                if (data.answered) {
+                    btn.disabled = true;
+                    if (opt.correct) btn.classList.add('correct');
+                    if (data.selectedAnswer === opt.text) btn.classList.add('incorrect');
+                } else {
+                    btn.onclick = () => checkAnswer(btn, opt, data);
+                }
+                
+                optionsContainer.appendChild(btn);
+            });
+
+            if (data.answered) {
+                showFeedback(data);
+                if (isLinearMode) nextBtn.classList.remove('hidden');
+                tipContainer.classList.remove('hidden'); // Show tip automatically on answer
+                tipBtn.classList.add('hidden');
+            }
+
+            updateProgress();
+            renderMath();
+            
+            // Fade in effect
+            document.getElementById('question-content').classList.remove('fade-in');
+            void document.getElementById('question-content').offsetWidth; // trigger reflow
+            document.getElementById('question-content').classList.add('fade-in');
+        }
+
+        function checkAnswer(btn, option, data) {
+            data.answered = true;
+            data.selectedAnswer = option.text;
+            
+            const allBtns = optionsContainer.querySelectorAll('button');
+            allBtns.forEach(b => b.disabled = true);
+
+            if (option.correct) {
+                if(isLinearMode) score++;
+                btn.classList.add('correct');
+            } else {
+                btn.classList.add('incorrect');
+                // Buscar y resaltar la correcta usando el dato guardado
+                allBtns.forEach(b => {
+                    if (b.dataset.isCorrect === 'true') {
+                        b.classList.add('correct');
+                    }
+                });
+            }
+
+            showFeedback(data);
+            updateProgress();
+            
+            if (isLinearMode) {
+                nextBtn.classList.remove('hidden');
+                if (currentQuestionIndex === totalQuestions - 1) {
+                    nextBtn.textContent = "VER RESULTADOS FINALES 🏁";
+                } else {
+                    nextBtn.textContent = "SIGUIENTE PROBLEMA ➡";
+                }
+            }
+        }
+
+        function showFeedback(data) {
+            feedbackContainer.classList.remove('hidden');
+            const correctOpt = data.options.find(o => o.correct);
+            const isCorrect = data.selectedAnswer === correctOpt.text;
+
+            if (isCorrect) {
+                feedbackContainer.className = 'p-6 mt-6 border-l-8 border-green-500 bg-green-50 text-green-900 shadow-md';
+                feedbackTitle.innerHTML = `CORRECTO`;
+                feedbackTitle.className = "font-black text-xl mb-4 flex items-center uppercase text-green-800";
+            } else {
+                feedbackContainer.className = 'p-6 mt-6 border-l-8 border-red-500 bg-red-50 text-red-900 shadow-md';
+                feedbackTitle.innerHTML = `INCORRECTO`;
+                feedbackTitle.className = "font-black text-xl mb-4 flex items-center uppercase text-red-800";
+            }
+            feedbackExplanation.innerHTML = data.solution.text;
+            renderMath();
+            
+            // Auto scroll to feedback
+            feedbackContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function updateProgress() {
+            const answeredCount = quizData.filter(q => q.answered).length;
+            const pct = (answeredCount / totalQuestions) * 100;
+            progressBar.style.width = `${pct}%`;
+            progressText.textContent = `${Math.round(pct)}%`;
+        }
+
+        function finishQuiz() {
+            questionScreen.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+            
+            document.getElementById('score-display').textContent = `${score}/${totalQuestions}`;
+            
+            const percentage = score / totalQuestions;
+            let rank = "";
+            let colorClass = "";
+            if (percentage === 1) { rank = "💀 NIVEL DIOS DE LA FÍSICA 💀"; colorClass = "text-purple-600"; }
+            else if (percentage >= 0.8) { rank = "🥇 EXCELENTE - LISTO PARA EL EXAMEN"; colorClass = "text-green-600"; }
+            else if (percentage >= 0.6) { rank = "🥈 APROBADO - PERO SIGUE PRACTICANDO"; colorClass = "text-yellow-600"; }
+            else { rank = "🥉 NECESITAS REPASAR URGENTEMENTE"; colorClass = "text-red-600"; }
+            
+            const rankText = document.getElementById('rank-text');
+            rankText.textContent = rank;
+            rankText.className = `text-2xl font-black mb-12 uppercase ${colorClass}`;
+        }
+
+        function resetState() {
+            quizData.forEach(q => {
+                q.answered = false;
+                q.selectedAnswer = null;
+            });
+            score = 0;
+            currentQuestionIndex = 0;
+            updateProgress();
+        }
+    </script>
+</body>
+</html>
